@@ -5,6 +5,7 @@ type ActionTypeUnion = "INITIALIZE" | "LOGIN";
 interface AuthContextType {
     user: User | null;
     isAuthenticated: boolean;
+    isInitialized: boolean;
 }
 
 interface AuthContextAction {

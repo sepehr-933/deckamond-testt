@@ -11,36 +11,46 @@ import { Input } from "@/components/ui/Input/Input";
 import { Button } from "@/components/ui/Button/Button";
 
 import { useAuth } from "@/contexts/userAuthContext";
-import {getUser } from "@/api/auth";
+import { getUser } from "@/api/auth";
+
+import authClassName from './auth.module.scss';
 
 export default function AuthPage() {
+    const [isLoading, setIsLoading] = useState(false);
     const router = useRouter();
-    const {login, isAuthenticated} = useAuth();
+    const { login, isAuthenticated } = useAuth();
+
     const { register, handleSubmit, formState: { errors } } = useForm<AuthFormValues>({
         resolver: zodResolver(authSchema),
     });
 
-    const onSubmit = useCallback(async (data: AuthFormValues) => {
+    const onSubmit = useCallback(async () => {
+        setIsLoading(true);
         const userData = await getUser();
         await login(userData.data.results[0]);
+        setIsLoading(false);
         router.push("/dashboard");
-    }, []);
+    }, [login, router]);
 
-    if (isAuthenticated) {
-        router.push("/dashboard");
-    }
+    useEffect(() => {
+        if (isAuthenticated) {
+            router.push("/dashboard");
+        }
+    }, [isAuthenticated, router]);
 
     return (
-        <div className="authPage">
-            <form onSubmit={handleSubmit(onSubmit)}>
-                <Input
+        <div className={authClassName.authPage}>
+            {!isAuthenticated && (
+              <form onSubmit={handleSubmit(onSubmit)}>
+                  <Input
                     label="Phone Number"
                     placeholder="09xxxxxxxxx"
                     {...register("phone")}
                     error={errors.phone?.message}
-                />
-                <Button type="submit" loading={false}>Login</Button>
-            </form>
+                  />
+                  <Button type="submit" loading={isLoading}>Login</Button>
+              </form>
+            )}
         </div>
     );
-}
+};

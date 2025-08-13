@@ -1,17 +1,17 @@
 "use client"
 
-import {createContext, FC, ReactNode, useContext, useEffect, useReducer} from 'react';
+import { createContext, FC, ReactNode, useContext, useEffect, useReducer } from 'react';
 
-import type {AuthContextType, AuthContextAction} from "@/types/authContextTypes";
-import {LocalStorageKeys} from "@/constants/localStorageKeys";
-import {AuthContextActionTypes} from "@/constants/actionTypes/authContextActionTypes";
-import {User} from "@/types/entities/user";
+import type { AuthContextType, AuthContextAction } from "@/types/authContextTypes";
+import { LocalStorageKeys } from "@/constants/localStorageKeys";
+import { AuthContextActionTypes } from "@/constants/actionTypes/authContextActionTypes";
+import { User } from "@/types/entities/user";
 
 const initialState: AuthContextType = {
     user: null,
     isAuthenticated: false,
+    isInitialized: false,
 };
-
 
 const handlers = {
     INITIALIZE: (state: AuthContextType, action: AuthContextAction) => {
@@ -19,6 +19,7 @@ const handlers = {
         return {
             ...state,
             isAuthenticated,
+            isInitialized: true,
             user,
         };
     },
@@ -36,6 +37,7 @@ const reducer = (state: AuthContextType, action: AuthContextAction) => (handlers
 
 const AuthContext = createContext({
     ...initialState,
+    // eslint-disable-next-line
     login: (user: User): Promise<void> => Promise.resolve(),
 });
 
@@ -45,11 +47,20 @@ const AuthProvider: FC<{children: ReactNode}> = ({ children }) => {
     useEffect(() => {
         const initialize = async () => {
                 const stringUser = localStorage.getItem(LocalStorageKeys.USER);
+
                 if (stringUser) {
                     dispatch({
                         type: AuthContextActionTypes.INITIALIZE,
                         payload: {
                             user: JSON.parse(stringUser),
+                            isAuthenticated: true
+                        }
+                    })
+                } else {
+                    dispatch({
+                        type: AuthContextActionTypes.INITIALIZE,
+                        payload: {
+                            isAuthenticated: false
                         }
                     })
                 }
@@ -67,7 +78,6 @@ const AuthProvider: FC<{children: ReactNode}> = ({ children }) => {
             type: AuthContextActionTypes.LOGIN
         });
     };
-
 
     return (
         <AuthContext.Provider
